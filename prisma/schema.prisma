@@ -1,0 +1,295 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  RECEPTION
+  DOCTOR
+  BILLING
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum AppointmentStatus {
+  BOOKED
+  CONFIRMED
+  CHECKED_IN
+  COMPLETED
+  CANCELLED
+}
+
+enum WardType {
+  GENERAL
+  PRIVATE
+  ICU
+  EMERGENCY
+}
+
+enum BedStatus {
+  AVAILABLE
+  OCCUPIED
+  CLEANING
+  MAINTENANCE
+}
+
+enum AdmissionStatus {
+  ADMITTED
+  DISCHARGED
+}
+
+enum PaymentStatus {
+  UNPAID
+  PARTIALLY_PAID
+  PAID
+}
+
+enum BillCategory {
+  CONSULTATION
+  ROOM_BED
+  PROCEDURE
+  LAB
+  PHARMACY
+  OTHER
+}
+
+enum PaymentMode {
+  CASH
+  CARD
+  UPI
+  INSURANCE
+}
+
+model User {
+  id           String      @id @default(cuid())
+  name         String
+  email        String      @unique
+  passwordHash String
+  role         Role
+  active       Boolean     @default(true)
+  createdAt    DateTime    @default(now())
+
+  doctorProfile Doctor?
+  auditLogs     AuditLog[]
+  overrides     Discharge[] @relation("DischargeOverrideUser")
+
+  @@index([role])
+}
+
+model Patient {
+  id                    String   @id @default(cuid())
+  uhid                  String   @unique
+  fullName              String
+  dob                   DateTime
+  age                   Int
+  gender                Gender
+  phone                 String
+  address               String
+  emergencyContactName  String
+  emergencyContactPhone String
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  appointments  Appointment[]
+  consultations Consultation[]
+  admissions    Admission[]
+  bills         Bill[]
+
+  @@index([fullName])
+  @@index([phone])
+}
+
+model Doctor {
+  id              String  @id @default(cuid())
+  userId          String? @unique
+  name            String
+  department      String
+  speciality      String
+  consultationFee Float
+  availability    Json
+  active          Boolean @default(true)
+
+  user          User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  appointments  Appointment[]
+  consultations Consultation[]
+  admissions    Admission[]
+
+  @@index([department])
+  @@index([active])
+}
+
+model Appointment {
+  id            String            @id @default(cuid())
+  patientId     String
+  doctorId      String
+  department    String
+  dateTime      DateTime
+  timeSlot      String
+  status        AppointmentStatus @default(BOOKED)
+  reason        String
+  activeSlotKey String?           @unique
+  createdAt     DateTime          @default(now())
+
+  patient      Patient       @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctor       Doctor        @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  consultation Consultation?
+
+  @@index([doctorId, dateTime, timeSlot])
+  @@index([patientId])
+  @@index([status])
+}
+
+model Consultation {
+  id            String   @id @default(cuid())
+  appointmentId String   @unique
+  patientId     String
+  doctorId      String
+  symptoms      String
+  diagnosis     String
+  notes         String
+  advice        String
+  prescription  Json
+  createdAt     DateTime @default(now())
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  patient     Patient     @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctor      Doctor      @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@index([patientId])
+  @@index([doctorId])
+}
+
+model Ward {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  type      WardType
+  dailyRate Float
+
+  beds Bed[]
+}
+
+model Bed {
+  id        String    @id @default(cuid())
+  wardId    String
+  bedNumber String
+  status    BedStatus @default(AVAILABLE)
+
+  ward       Ward        @relation(fields: [wardId], references: [id], onDelete: Cascade)
+  admissions Admission[]
+
+  @@unique([wardId, bedNumber])
+  @@index([status])
+}
+
+model Admission {
+  id           String          @id @default(cuid())
+  patientId    String
+  doctorId     String
+  bedId        String
+  department   String
+  reason       String
+  admissionAt  DateTime        @default(now())
+  status       AdmissionStatus @default(ADMITTED)
+  dischargedAt DateTime?
+
+  patient   Patient    @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctor    Doctor     @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  bed       Bed        @relation(fields: [bedId], references: [id], onDelete: Restrict)
+  bills     Bill[]
+  discharge Discharge?
+
+  @@index([patientId])
+  @@index([status])
+  @@index([bedId])
+}
+
+model Bill {
+  id            String        @id @default(cuid())
+  patientId     String
+  admissionId   String?
+  billNumber    String        @unique
+  subtotal      Float         @default(0)
+  discount      Float         @default(0)
+  tax           Float         @default(0)
+  grandTotal    Float         @default(0)
+  paidAmount    Float         @default(0)
+  balance       Float         @default(0)
+  paymentStatus PaymentStatus @default(UNPAID)
+  createdAt     DateTime      @default(now())
+
+  patient   Patient    @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  admission Admission? @relation(fields: [admissionId], references: [id], onDelete: SetNull)
+  items     BillItem[]
+  payments  Payment[]
+
+  @@index([patientId])
+  @@index([admissionId])
+  @@index([paymentStatus])
+}
+
+model BillItem {
+  id          String       @id @default(cuid())
+  billId      String
+  category    BillCategory
+  description String
+  quantity    Int
+  unitPrice   Float
+  total       Float
+
+  bill Bill @relation(fields: [billId], references: [id], onDelete: Cascade)
+
+  @@index([billId])
+}
+
+model Payment {
+  id        String      @id @default(cuid())
+  billId    String
+  amount    Float
+  mode      PaymentMode
+  reference String?
+  paidAt    DateTime    @default(now())
+
+  bill Bill @relation(fields: [billId], references: [id], onDelete: Cascade)
+
+  @@index([billId])
+}
+
+model Discharge {
+  id               String    @id @default(cuid())
+  admissionId      String    @unique
+  dischargeAt      DateTime  @default(now())
+  finalDiagnosis   String
+  summary          String
+  advice           String
+  followUpDate     DateTime?
+  adminOverride    Boolean   @default(false)
+  overrideReason   String?
+  overrideByUserId String?
+
+  admission      Admission @relation(fields: [admissionId], references: [id], onDelete: Cascade)
+  overrideByUser User?     @relation("DischargeOverrideUser", fields: [overrideByUserId], references: [id], onDelete: SetNull)
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String
+  action    String
+  entity    String
+  entityId  String
+  details   Json
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+}
