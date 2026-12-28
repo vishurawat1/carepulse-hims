@@ -8,9 +8,12 @@ import { prisma } from "@/lib/prisma";
 export const SESSION_COOKIE_NAME = "hims_session";
 
 function getJwtSecret(): Uint8Array {
-  const secret =
-    process.env.JWT_SECRET ||
-    "hims-fallback-dev-secret-please-set-jwt-secret-env";
+  const secret = process.env.JWT_SECRET;
+
+  if (!secret || secret.length < 32) {
+    throw new Error("JWT_SECRET must be configured with at least 32 characters.");
+  }
+
   return new TextEncoder().encode(secret);
 }
 
