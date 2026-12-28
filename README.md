@@ -1,6 +1,6 @@
 # CarePulse HIMS — Hospital Information Management System
 
-A production-grade **Hospital Information Management System (HIMS)** MVP built with **Next.js (App Router)**, **TypeScript (strict mode)**, **PostgreSQL**, **Prisma ORM**, and **JWT + RBAC** authentication.
+A portfolio-grade **Hospital Information Management System (HIMS) demo MVP** built with **Next.js (App Router)**, **TypeScript (strict mode)**, **PostgreSQL**, **Prisma ORM**, and **JWT + RBAC** authentication.
 
 ## Key Capabilities & 8-Step Patient Journey
 
@@ -18,7 +18,7 @@ A production-grade **Hospital Information Management System (HIMS)** MVP built w
 - **Framework:** Next.js 16 (App Router) + React 19 + TypeScript (`strict: true`)
 - **UI & Forms:** Tailwind CSS v4 + `shadcn/ui`-style components + `lucide-react` + `react-hook-form` + `zod` + `sonner`
 - **Database & ORM:** PostgreSQL + Prisma ORM (`prisma/schema.prisma`)
-- **Auth & RBAC:** HTTP-only JWT cookies via `jose`, `bcryptjs` password hashing, and server-side `requireAuth(allowedRoles)` checks on every API route
+- **Auth & RBAC:** HTTP-only JWT cookies via `jose`, `bcryptjs` password hashing, and server-side `requireAuth(allowedRoles)` checks on protected API routes
 
 ## Walkthrough
 
@@ -29,7 +29,15 @@ See the visual 8-step end-to-end clinical workflow walkthrough in [docs/WALKTHRO
 - **Live Demo:** Not currently published. Run the application locally using the setup instructions below.
 - **GitHub Repo URL:** https://github.com/vishurawat1/carepulse-hims
 
-## Reviewer Credentials (One-Click Login Available on `/login`)
+## Demo data and security boundary
+
+This repository is a portfolio demonstration, not a certified or production-ready clinical system. The seeded patient and account records are synthetic examples. Do not enter real patient information or protected health information (PHI).
+
+The reviewer accounts and passwords below are fixed demo credentials created by the seed script. Use them only with a disposable local/demo database; never reuse these credentials in a deployed or production environment.
+
+**Important:** `npm run db:seed` clears existing application records before recreating the demo dataset. Do not run it against a database containing data you need to retain.
+
+## Reviewer Credentials (local/demo use only)
 
 | Role | Email | Password | Capabilities |
 | :--- | :--- | :--- | :--- |
