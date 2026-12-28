@@ -26,7 +26,7 @@ See the visual 8-step end-to-end clinical workflow walkthrough in [docs/WALKTHRO
 
 ## Live Demo & Repository
 
-- **Live Demo:** Not currently published. Run the application locally using the setup instructions below.
+- **Live Demo:** [carepulse-hims.vercel.app](https://carepulse-hims.vercel.app) (deployment URL configured for this repository).
 - **GitHub Repo URL:** https://github.com/vishurawat1/carepulse-hims
 
 ## Demo data and security boundary
